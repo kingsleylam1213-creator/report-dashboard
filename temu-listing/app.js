@@ -16,6 +16,8 @@ let filters = { company: '', site: '', shop: '', category: '', status: '', stock
 let running = false, pollTimer, lastVersion = '', searchTimer, loading = false;
 let session = { mode: 'local', canEdit: true, role: 'admin' };
 let companyTones = new Map();
+const skuSortByView = { detail: null, pending: null };
+const skuSortCollator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
 
 function setReadingSize(value, persist = true) {
   const size = ['small', 'comfortable', 'large'].includes(value) ? value : 'comfortable';
@@ -51,7 +53,9 @@ function companyOwnership() {
   const groups = companyGroups(model.shopsFor({ company }));
   return `<section class="panel company-section" data-tone="violet" id="company-ownership"><div class="panel-heading"><div><h2>注册主体与店铺</h2><p>按注册公司查看所属店铺。点击公司或店铺可筛选上架情况。</p></div><button class="text-button" data-export-companies>↓ 导出主体与店铺</button></div><div class="company-grid">${groups.map(([company, shops]) => `<article class="company-card${company === UNKNOWN_COMPANY ? ' company-unmatched' : ''}" data-company-card="${esc(company)}" data-tone="${companyTone(company)}"><button class="company-title" data-company="${esc(company)}">${esc(companyName(company))}</button><div class="company-count">${num(shops.length)} 家店铺 · ${num(shops.filter(s => !s.registeredOnly).length)} 家有刊登记录</div><div class="company-shops">${shops.map(s => `<button class="company-shop${filters.shop === s.name ? ' selected' : ''}" data-shop="${esc(s.name)}" title="${esc([s.registeredName, s.management].filter(Boolean).join(' · '))}"><b>${esc(s.name)}</b>${s.management ? `<small>${esc(s.management.replace('TEMU-', '').replace('TEMU', ''))}</small>` : ''}${s.registeredOnly ? '<small class="registered-only">未见刊登记录</small>' : ''}</button>`).join('')}</div></article>`).join('') || '<div class="empty">此范围暂无店铺</div>'}</div><div class="company-footnote">主体用于识别店铺和计算上架覆盖；库存按站点共享库存池去重。未见刊登记录的店铺，经营站点仍待确认。</div></section>`;
 }
-function rowName(r) { return esc(r.unmatchedLink ? r.unmatchedLink.platformSku : r.sku); }
+function skuLabel(r) { return r.unmatchedLink?.platformSku ?? r.sku; }
+function rowName(r) { return esc(skuLabel(r)); }
+function oldestAgeBand(r) { return r.inv?.bands.findLastIndex(v => v > 0) ?? -1; }
 function stockCell(r) {
   if (r.inv) return `<strong class="em-number">${num(total(r.inv))}</strong>`;
   const capacity = model.capacity(r);
@@ -123,26 +127,78 @@ function pagination(count) {
   const pages = Math.max(1, Math.ceil(count / pageSize)); page = Math.min(page, pages);
   return `<div class="pagination"><span>共 ${num(count)} 项 · 每页 ${pageSize} 项</span><button class="page-button" data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>上一页</button><span>${page} / ${num(pages)}</span><button class="page-button" data-page="${page + 1}" ${page >= pages ? 'disabled' : ''}>下一页</button></div>`;
 }
+function listingSortValue(r) {
+  const links = model.linksFor(r, filters);
+  return [...new Set([...links.direct, ...links.bundle].map(l => `${shopCompany(l.shop)} / ${l.shop}`))]
+    .sort(skuSortCollator.compare).join('、');
+}
+function skuColumns() {
+  return [
+    { key: 'sku', label: '产品 SKU / 款式', sortLabel: '产品 SKU', value: skuLabel },
+    { key: 'category', label: '品类', value: r => r.product.category },
+    { key: 'site', label: '站点 / 库存池', value: r => r.pool ? `${r.site} / ${r.pool}` : r.site },
+    { key: 'status', label: '上架状态', value: r => model.status(r, filters).label },
+    { key: 'listing', label: '已上架店铺 / 注册主体', sortLabel: '注册主体、店铺', value: listingSortValue },
+    { key: 'stock', label: '总库存 / 可组套数', className: 'number',
+      numeric: true, value: r => r.inv ? total(r.inv) : model.capacity(r), group: r => r.inv ? 0 : 1 },
+    ...data.meta.bandNames.map((label, i) => ({
+      key: `age-${i}`, label, className: `number age-band age-band-${i}`, numeric: true,
+      value: r => r.inv?.bands[i],
+    })),
+    { key: 'oldest', label: '最老库龄段', numeric: true, value: r => {
+      const band = oldestAgeBand(r);
+      return band < 0 ? null : band;
+    } },
+  ];
+}
+function sortSkuRows(rows, column, direction) {
+  const entries = rows.map(row => ({ row, value: column.value(row), group: column.group?.(row) ?? 0 }));
+  entries.sort((a, b) => {
+    const aMissing = a.value == null || a.value === '';
+    const bMissing = b.value == null || b.value === '';
+    if (aMissing || bMissing) return Number(aMissing) - Number(bMissing);
+    // Keep quantities in pieces and quantities in sets in separate groups.
+    if (a.group !== b.group) return a.group - b.group;
+    const comparison = column.numeric ? a.value - b.value : skuSortCollator.compare(a.value, b.value);
+    return direction === 'asc' ? comparison : -comparison;
+  });
+  return entries.map(entry => entry.row);
+}
+function skuSortHeader(column, sort) {
+  const direction = sort?.key === column.key ? sort.direction : '';
+  const ariaSort = direction ? ` aria-sort="${direction === 'asc' ? 'ascending' : 'descending'}"` : '';
+  const nextDirection = (direction ? direction === 'desc' : !column.numeric) ? '升序' : '降序';
+  const action = `按${column.sortLabel || column.label}${nextDirection}排列`;
+  return `<th scope="col" class="sortable-header ${column.className || ''}"${ariaSort}><button type="button" class="sku-sort-button" data-sku-sort="${column.key}" title="${esc(action)}"><span class="sku-sort-label">${esc(column.label)}</span><span class="sku-sort-indicator" data-direction="${direction}" aria-hidden="true"></span></button></th>`;
+}
 function detailTable(rows, isPending = false) {
-  visibleRows = isPending ? pendingRows(rows) : [...rows].sort((a, b) => (total(b.inv) || 0) - (total(a.inv) || 0) || a.sku.localeCompare(b.sku));
+  if (isPending && filters.status === 'bundle') {
+    const bundleRows = rows.filter(r => model.status(r, filters).code === 'bundle');
+    return detailTableBase(bundleRows, '仅组合在售 SKU', '<div class="info-banner"><span>这些单品目前作为组合成分在售，可核对是否需要补充单品链接。</span><button class="text-button" id="include-bundle-button">查看有货待上架</button></div>');
+  }
+  if (!isPending) {
+    const inventoryRows = [...rows].sort((a, b) => (total(b.inv) || 0) - (total(a.inv) || 0) || a.sku.localeCompare(b.sku));
+    const heading = `<div class="info-banner"><span>包含完整产品库。没有任何库存或刊登记录的 SKU 归入“无站点记录”；选择站点后可查看对应的未上架产品。</span><span>${num(data.meta.counts.products)} 个产品编码</span></div>`;
+    return detailTableBase(inventoryRows, 'SKU 库存与刊登明细', heading);
+  }
+  const prioritized = pendingRows(rows);
+  const pending = summarize(model, prioritized, filters);
+  const heading = `<div class="pending-summary"><strong>${num(prioritized.length)}</strong> 个 SKU × 站点待上架<span class="separator">/</span>关联实物库存 <strong>${num(pending.units)}</strong> 件<span class="separator">/</span>超180天 ${num(pending.old)} 件</div><div class="info-banner"><span>${filters.shop ? `当前按 ${esc(filters.shop)} 检查上架缺口。` : filters.company ? `当前按 ${esc(companyName(filters.company))} 下的全部店铺检查上架缺口。` : '当前按全部店铺检查。选择注册主体或店铺，可查看该范围尚未覆盖的有货 SKU。'} 默认优先展示老库龄库存较多的产品。</span><button class="text-button" id="include-bundle-button">查看仅组合在售项</button></div>`;
+  return detailTableBase(prioritized, '待上架 SKU 清单', heading);
+}
+function detailTableBase(rows, label, before = '') {
+  const columns = skuColumns();
+  const sort = skuSortByView[view];
+  const column = columns.find(item => item.key === sort?.key);
+  visibleRows = column ? sortSkuRows(rows, column, sort.direction) : rows;
   const count = visibleRows.length;
   page = Math.max(1, Math.min(page, Math.ceil(count / pageSize) || 1));
   const subset = visibleRows.slice((page - 1) * pageSize, page * pageSize);
-  const pending = summarize(model, visibleRows, filters);
-  let heading = isPending ? `<div class="pending-summary"><strong>${num(count)}</strong> 个 SKU × 站点待上架<span class="separator">/</span>关联实物库存 <strong>${num(pending.units)}</strong> 件<span class="separator">/</span>超180天 ${num(pending.old)} 件</div><div class="info-banner"><span>${filters.shop ? `当前按 ${esc(filters.shop)} 检查上架缺口。` : filters.company ? `当前按 ${esc(companyName(filters.company))} 下的全部店铺检查上架缺口。` : '当前按全部店铺检查。选择注册主体或店铺，可查看该范围尚未覆盖的有货 SKU。'} 最老库龄和库存数量高的产品优先展示。</span><button class="text-button" id="include-bundle-button">${filters.status === 'bundle' ? '查看有货待上架' : '查看仅组合在售项'}</button></div>` : `<div class="info-banner"><span>包含完整产品库。没有任何库存或刊登记录的 SKU 归入“无站点记录”；选择站点后可查看对应的未上架产品。</span><span>${num(data.meta.counts.products)} 个产品编码</span></div>`;
-  if (isPending && filters.status === 'bundle') {
-    visibleRows = rows.filter(r => model.status(r, filters).code === 'bundle');
-    return detailTableBase(visibleRows, '仅组合在售 SKU', '<div class="info-banner"><span>这些单品目前作为组合成分在售，可核对是否需要补充单品链接。</span><button class="text-button" id="include-bundle-button">查看有货待上架</button></div>');
-  }
-  return detailTableBase(visibleRows, isPending ? '待上架 SKU 清单' : 'SKU 库存与刊登明细', heading);
-}
-function detailTableBase(rows, label, before = '') {
-  visibleRows = rows;
-  const count = rows.length;
-  page = Math.max(1, Math.min(page, Math.ceil(count / pageSize) || 1));
-  const subset = rows.slice((page - 1) * pageSize, page * pageSize);
-  return before + `<section class="panel" data-tone="${view === 'pending' ? 'amber' : 'cyan'}"><div class="table-toolbar"><h2>${label}</h2><span class="result-count">${num(count)} 项</span><div class="toolbar-end"><span class="result-count">单位：件；组合套数另列</span></div></div><div class="table-wrap"><table class="sku-table"><thead><tr><th>产品 SKU / 款式</th><th>品类</th><th>站点 / 库存池</th><th>上架状态</th><th>已上架店铺 / 注册主体</th><th class="number">总库存 / 可组套数</th>${data.meta.bandNames.map((b, i) => `<th class="number age-band age-band-${i}">${esc(b)}</th>`).join('')}<th>最老库龄段</th><th>操作</th></tr></thead><tbody>${subset.map(r => {
-    const oldest = r.inv ? r.inv.bands.findLastIndex(v => v > 0) : -1;
+  const sortingControl = column
+    ? '<button type="button" class="text-button" data-sku-sort="">恢复默认排序</button>'
+    : '<span class="result-count">点击表头排序</span>';
+  return before + `<section class="panel" data-tone="${view === 'pending' ? 'amber' : 'cyan'}"><div class="table-toolbar"><h2>${label}</h2><span class="result-count">${num(count)} 项</span><div class="toolbar-end"><span class="result-count">单位：件；组合套数另列</span>${sortingControl}</div></div><div class="table-wrap"><table class="sku-table"><thead><tr>${columns.map(item => skuSortHeader(item, sort)).join('')}<th scope="col">操作</th></tr></thead><tbody>${subset.map(r => {
+    const oldest = oldestAgeBand(r);
     return `<tr><td>${productCell(r)}</td><td>${esc(r.product.category)}<span class="subcode">${esc(r.product.status || '状态待补充')}</span></td><td class="site-label">${esc(r.site)}<span class="subcode">${esc(r.pool || '未提供库存池')}</span></td><td>${badge(model.status(r, filters))}</td><td>${shopBadges(r)}</td><td class="number inventory-total">${stockCell(r)}</td>${[0, 1, 2, 3, 4].map(i => `<td class="number age-band age-band-${i}">${num(r.inv?.bands[i])}</td>`).join('')}<td>${oldest >= 0 ? `<span class="age-chip age-band-${oldest}">${esc(data.meta.bandNames[oldest])}</span>` : '—'}</td><td><button class="link-button" data-detail="${esc(r.id)}">查看详情 ›</button></td></tr>`;
   }).join('')}</tbody></table>${count ? '' : '<div class="empty">没有符合条件的记录，请调整筛选条件。</div>'}</div>${pagination(count)}</section>`;
 }
@@ -351,6 +407,22 @@ document.addEventListener('click', e => {
   const company = e.target.closest('[data-company]'); if (company) { filters.company = company.dataset.company; filters.shop = ''; page = 1; populateFilters(); render(); return; }
   if (e.target.closest('[data-export-companies]')) { exportCompanies(); return; }
   const shop = e.target.closest('[data-shop]'); if (shop) { filters.shop = shop.dataset.shop; filters.company = model.companyOf(filters.shop); page = 1; populateFilters(); render(); return; }
+  const sortButton = e.target.closest('[data-sku-sort]');
+  if (sortButton) {
+    const previous = skuSortByView[view];
+    const sortKey = sortButton.dataset.skuSort;
+    const column = skuColumns().find(item => item.key === sortKey);
+    let direction = column?.numeric ? 'desc' : 'asc';
+    if (previous?.key === sortKey) direction = previous.direction === 'asc' ? 'desc' : 'asc';
+    skuSortByView[view] = column ? { key: sortKey, direction } : null;
+    const scrollLeft = $('.sku-table').parentElement.scrollLeft;
+    page = 1;
+    render();
+    $('.sku-table').parentElement.scrollLeft = scrollLeft;
+    const focusKey = sortKey || previous?.key;
+    if (focusKey) $(`[data-sku-sort="${focusKey}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   const pagination = e.target.closest('[data-page]'); if (pagination && !pagination.disabled) { page = Number(pagination.dataset.page); render(); return; }
   const matrix = e.target.closest('[data-matrix]'); if (matrix) { showGroup(matrix.dataset.matrix, matrix.dataset.matrixShop); return; }
   const detail = e.target.closest('[data-detail]'); if (detail) { const row = model.select(filters).find(r => r.id === detail.dataset.detail) || model.rows.find(r => r.id === detail.dataset.detail); if (row) showRow(row); return; }

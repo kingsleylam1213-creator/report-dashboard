@@ -232,8 +232,19 @@ tbody tr:last-child td { border-bottom: 0; }
 .sku-table th:last-child, .sku-table td:last-child { position: sticky; right: 0; z-index: 2; border-left: 1px solid #cbcdd2; box-shadow: -4px 0 6px -4px #5e737a60; }
 .sku-table th:last-child { z-index: 5; }
 .sku-table th:first-child, .sku-table th:last-child { background: var(--table-head); }
+.sku-table th.sortable-header { padding: 0; }
+.sku-sort-button { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 48px; padding: 15px 16px; border: 0; background: transparent; font: inherit; text-align: inherit; white-space: nowrap; }
+.sku-table th:first-child .sku-sort-button { padding-left: 22px; }
+.number .sku-sort-button { justify-content: flex-end; }
+.sku-sort-button:hover, .sortable-header[aria-sort] .sku-sort-button { background: #2738580d; }
+.sku-sort-button:focus-visible { outline-offset: -4px; }
+.sku-sort-indicator { display: inline-block; width: 10px; flex: 0 0 10px; color: var(--muted); text-align: center; }
+.sku-sort-indicator::before { content: "↕"; }
+.sku-sort-indicator[data-direction="asc"]::before { content: "▲"; color: currentColor; }
+.sku-sort-indicator[data-direction="desc"]::before { content: "▼"; color: currentColor; }
+.sku-sort-indicator:not([data-direction=""]) { color: inherit; }
 th.age-band { border-left: 1px solid #ffffff; background: var(--band-head); color: var(--band-ink); box-shadow: inset 0 3px var(--band-color); }
-th.age-band::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--band-color); vertical-align: 1px; }
+th.age-band:not(.sortable-header)::before, .age-band .sku-sort-label::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--band-color); vertical-align: 1px; }
 td.age-band { background: var(--band-bg); color: var(--band-ink); }
 tbody tr:nth-child(even) td.age-band { background: var(--band-alt); }
 tbody tr:hover td.age-band { background: var(--band-head); }
