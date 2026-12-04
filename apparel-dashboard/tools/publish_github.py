@@ -39,7 +39,18 @@ def source_state():
 
 def preflight():
     if not pathlib.Path(GH).exists(): raise PublishError('未安装 GitHub CLI。请安装 gh 并运行 gh auth login。')
-    if not api('').get('permissions',{}).get('push'): raise PublishError('当前 GitHub 账号没有仓库写入权限，请运行 gh auth login。')
+    try:
+        repository = api('')
+    except PublishError as error:
+        token_names = ('GH_TOKEN', 'GITHUB_TOKEN')
+        if '(HTTP 401)' not in str(error) or not any(os.environ.get(name) for name in token_names):
+            raise
+        # Only this publisher and its children fall back to the saved CLI login.
+        for name in token_names:
+            os.environ.pop(name, None)
+        print('环境变量中的 GitHub 凭据无效，正在验证本机 GitHub CLI 登录。', flush=True)
+        repository = api('')
+    if not repository.get('permissions',{}).get('push'): raise PublishError('当前 GitHub 账号没有仓库写入权限，请运行 gh auth login。')
     p=api('pages')
     if p.get('source')!={'branch':BRANCH,'path':'/'} or p.get('build_type')!='legacy': raise PublishError('Pages 配置已改变，预期为 master 分支根目录。未自动修改仓库设置。')
     source_state();print('GitHub 权限、Pages 配置和五类源文件检查通过。',flush=True)
