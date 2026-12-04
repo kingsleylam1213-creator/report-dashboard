@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T17:42:45",
+  "generatedAt": "2026-12-04T18:05:16",
   "sources": {
     "products": "导出产品20261204165911.xlsx",
     "listings": "导出商品20261204170046.xlsx",
@@ -95,13 +95,13 @@
     "rule": "合并全部订单文件；同一唯一业务明细取修改时间较新的版本；缺少标识不猜测去重；跨文件非唯一重叠停止构建。"
   },
   "inventoryHistorySnapshots": 3,
-  "version": "756731750b7f48bf2e4082cdbbcfc9a126c05bbfa4f946082a47f9be68ebcc20",
+  "version": "6289a24e91a9a7d9aa979e7d5094a30c5c9786b87cb6411e8291dc2c88c3170a",
   "assets": {
     "app.js": "86401fcd9ac41039388432081f8e13112643c6b4e168e76daea837df2938d826",
     "styles.css": "d72ed5adf27a8ac17a88200f348a2a6cd4b208941ba5e44f785676553ae04246",
     "history.js": "b2da95bf17577408b05d761973b0bbbf130a0f5c487598e311dd94d9bc6022de",
-    "data.js": "756731750b7f48bf2e4082cdbbcfc9a126c05bbfa4f946082a47f9be68ebcc20",
-    "index.html": "3fd89f0e47ddb810a33e2423502664d5591dc59c22bdbe021164a03cd2546dbc"
+    "data.js": "6289a24e91a9a7d9aa979e7d5094a30c5c9786b87cb6411e8291dc2c88c3170a",
+    "index.html": "e4a16eae93a62b7df11117b3940f62e18a41513f3e468a2a60f420e1c29832e9"
   },
   "url": "https://kingsleylam1213-creator.github.io/report-dashboard/apparel-dashboard/"
 }
