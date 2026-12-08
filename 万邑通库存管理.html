@@ -233,6 +233,11 @@ tr.critical-age:hover td{background:#fee2e2 !important;}
   padding:1px 5px;border-radius:3px;margin-left:5px;
 }
 .age-bar-wrap{display:flex;height:5px;border-radius:3px;overflow:hidden;min-width:70px;}
+#ageTable th,#ageTable td{padding-left:6px;padding-right:6px;}
+#ageTable th{white-space:normal;line-height:1.25;}
+#ageTable th .sa{margin-left:2px;}
+#ageTable .age-product-name{max-width:145px;overflow:hidden;text-overflow:ellipsis;}
+#ageTable .age-bar-wrap{min-width:50px;}
 
 /* ── 高库龄产品清理页 ── */
 #tab-cleanup .metrics{grid-template-columns:repeat(4,1fr);margin-bottom:14px;}
@@ -1409,7 +1414,7 @@ function renderAgePage(){
     var st=r.采购状态==='正常采购'?'<span class="status status-normal">正常</span>':r.采购状态==='停止采购'?'<span class="status status-stop">停采</span>':'<span class="status status-unknown">'+(r.采购状态||'-')+'</span>';
     return '<tr class="'+cls+'"><td>'+r.仓库名称.replace(' Warehouse-1','')+'</td><td>'+(r.品类||'-')+'</td><td style="font-size:11px">'+(r.SPU编码||'-')+'</td>'
       +'<td><span style="font-family:monospace;font-size:11.5px">'+r.产品SKU+'</span>'+ageTag+'</td>'
-      +'<td style="max-width:170px;overflow:hidden;text-overflow:ellipsis" title="'+r.产品名称+'">'+(r.产品名称||'-')+'</td>'
+      +'<td class="age-product-name" title="'+r.产品名称+'">'+(r.产品名称||'-')+'</td>'
       +'<td>'+(r.颜色||'-')+'</td><td>'+(r.尺码||'-')+'</td><td>'+st+'</td>'
       +'<td class="cost-cell">'+(r.采购单价>0?'<span class="cost-val">¥'+fmt(r.采购单价)+'</span>':'<span class="zero">-</span>')+'</td>'
       +'<td class="age-cell">'+(r.毛重g||'-')+'</td>'
