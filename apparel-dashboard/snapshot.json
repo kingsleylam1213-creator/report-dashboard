@@ -1,19 +1,19 @@
 {
-  "generatedAt": "2026-12-04T18:05:16",
+  "generatedAt": "2026-12-09T16:42:38",
   "sources": {
-    "products": "导出产品20261204165911.xlsx",
-    "listings": "导出商品20261204170046.xlsx",
-    "inventory": "ExportWitInventoryAge20261204165932.xlsx",
-    "orders": "linjunquan_FT202611131311519单品SKU维度导出包裹.xlsx / linjunquan_FT202611201611544单品SKU维度导出包裹.xlsx / linjunquan_FT202612041712923单品SKU维度导出包裹.xlsx",
+    "products": "导出产品20261209140205.xlsx",
+    "listings": "导出商品20261209140339.xlsx",
+    "inventory": "ExportWitInventoryAge20261209140227.xlsx",
+    "orders": "linjunquan_FT202611131311519单品SKU维度导出包裹.xlsx / linjunquan_FT202611201611544单品SKU维度导出包裹.xlsx / linjunquan_FT202612041712923单品SKU维度导出包裹.xlsx / linjunquan_FT202612091412158单品SKU维度导出包裹.xlsx",
     "salesCodes": "2026年11月惠时尚销售代码表-BU1-服饰.xlsx"
   },
   "counts": {
-    "products": 22104,
-    "combos": 3883,
-    "listingRows": 4113,
-    "listings": 3571,
-    "inventoryRows": 770,
-    "orderRows": 6014,
+    "products": 22153,
+    "combos": 3899,
+    "listingRows": 7010,
+    "listings": 6376,
+    "inventoryRows": 761,
+    "orderRows": 6110,
     "salesCodeRows": 49
   },
   "orderImport": {
@@ -86,22 +86,45 @@
           }
         },
         "retainedRows": 245
+      },
+      {
+        "file": "linjunquan_FT202612091412158单品SKU维度导出包裹.xlsx",
+        "inputRows": 96,
+        "modifiedAt": "2026-12-09T16:06:33",
+        "dateRanges": {
+          "创建日期": {
+            "min": "2026-12-04",
+            "max": "2026-12-08",
+            "missing": 0
+          },
+          "付款时间": {
+            "min": "2026-12-04",
+            "max": "2026-12-08",
+            "missing": 15
+          },
+          "发货时间": {
+            "min": "2026-12-04",
+            "max": "2026-12-09",
+            "missing": 0
+          }
+        },
+        "retainedRows": 96
       }
     ],
-    "inputRows": 6014,
-    "retainedRows": 6014,
+    "inputRows": 6110,
+    "retainedRows": 6110,
     "replacedRows": 0,
     "unidentifiedRows": 0,
     "rule": "合并全部订单文件；同一唯一业务明细取修改时间较新的版本；缺少标识不猜测去重；跨文件非唯一重叠停止构建。"
   },
-  "inventoryHistorySnapshots": 3,
-  "version": "6289a24e91a9a7d9aa979e7d5094a30c5c9786b87cb6411e8291dc2c88c3170a",
+  "inventoryHistorySnapshots": 4,
+  "version": "f8139ba9e281906c1a413f68f781b8c2323634a15cfb8f393606ddf13b36a7c1",
   "assets": {
     "app.js": "86401fcd9ac41039388432081f8e13112643c6b4e168e76daea837df2938d826",
     "styles.css": "d72ed5adf27a8ac17a88200f348a2a6cd4b208941ba5e44f785676553ae04246",
     "history.js": "b2da95bf17577408b05d761973b0bbbf130a0f5c487598e311dd94d9bc6022de",
-    "data.js": "6289a24e91a9a7d9aa979e7d5094a30c5c9786b87cb6411e8291dc2c88c3170a",
-    "index.html": "e4a16eae93a62b7df11117b3940f62e18a41513f3e468a2a60f420e1c29832e9"
+    "data.js": "f8139ba9e281906c1a413f68f781b8c2323634a15cfb8f393606ddf13b36a7c1",
+    "index.html": "ac5dc07cad33fa32e66dbeafd8c6c5b31721f5f3bd341864201b105fc673996b"
   },
   "url": "https://kingsleylam1213-creator.github.io/report-dashboard/apparel-dashboard/"
 }
