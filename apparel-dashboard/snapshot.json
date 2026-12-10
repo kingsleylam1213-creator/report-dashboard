@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T13:46:30",
+  "generatedAt": "2026-12-10T13:56:31",
   "sources": {
     "products": "导出产品20261209140205.xlsx",
     "listings": "导出商品20261209140339.xlsx",
@@ -118,14 +118,14 @@
     "rule": "合并全部订单文件；同一唯一业务明细取修改时间较新的版本；缺少标识不猜测去重；跨文件非唯一重叠停止构建。"
   },
   "inventoryHistorySnapshots": 4,
-  "version": "0b123ae681ef094c630f33b3d447cb907a1543059683cbb46f2fdfa9c29edb3f",
+  "version": "462b30640f179bb356aba5c5d649aa94a95fe1267184d81031ffbd5c61b1b001",
   "assets": {
-    "app.js": "f1df393b194a563dea6356c86fd056292f01263562ca64ecae9e15cbae8e17a4",
-    "styles.css": "3fb60445a7a75fa6ed9d28691e6ce4d995904e58e07caea4a71bec47f9b9fd79",
+    "app.js": "deaddcee71ae8cc176ba5538ec9e1a8f0007032d006a19e46f2772cf373dd1ad",
+    "styles.css": "be2b4e7ecbcbb238a03393f719e547ad9fd185448cfc42d483bba6daaed0a67c",
     "history.js": "b2da95bf17577408b05d761973b0bbbf130a0f5c487598e311dd94d9bc6022de",
     "forecast.js": "71d2f5073bf17754451aef64708f17d00b02de614af1a53269e0d3fb2a7265ae",
-    "data.js": "0b123ae681ef094c630f33b3d447cb907a1543059683cbb46f2fdfa9c29edb3f",
-    "index.html": "74884efb3108d0c88fdba5849bf535fe7df4b8662b6b4355fb60738f590285aa"
+    "data.js": "462b30640f179bb356aba5c5d649aa94a95fe1267184d81031ffbd5c61b1b001",
+    "index.html": "9a08e9f6cf53cb49434e92493e61a3fe73fe4f5a9d5d2e858fc84e4d5810e223"
   },
   "url": "https://kingsleylam1213-creator.github.io/report-dashboard/apparel-dashboard/"
 }

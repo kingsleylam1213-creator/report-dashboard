@@ -122,9 +122,13 @@ def build(raw, names):
                 candidates=sorted(set(candidates)|set(suggest(ps)))
                 issues.append({'source':'商品刊登','sheet':sheet,'row':rownum,'platformSKU':ps,'explicitSKU':explicit,'method':method,'candidates':candidates,'name':clean(r.get('商品名称')),**ch})
             matchCounts[method]+=1
+            listed_time = clean(r.get('上架时间'))
             if lid not in listings:
-                listings[lid]={'id':lid,**ch,'platformSKU':ps,'itemId':pid,'parentId':clean(r.get('父ASIN/平台SPU ID')),'title':clean(r.get('商品名称')),'status':clean(r.get('商品状态')),'listedAt':clean(r.get('上架时间'))[:10],'price':num(r.get('售价')),'components':{},'candidates':[],'kind':'组合' if isCombo or key in combos or key in derived or re.search(r'\*[2-9]',ps) else '单品','methods':[],'sourceRows':[]}
+                listings[lid]={'id':lid,**ch,'platformSKU':ps,'itemId':pid,'parentId':clean(r.get('父ASIN/平台SPU ID')),'title':clean(r.get('商品名称')),'status':clean(r.get('商品状态')),'listedAt':'','listedTimes':[],'price':num(r.get('售价')),'components':{},'candidates':[],'kind':'组合' if isCombo or key in combos or key in derived or re.search(r'\*[2-9]',ps) else '单品','methods':[],'sourceRows':[]}
             target=listings[lid]
+            if listed_time and listed_time not in target['listedTimes']:
+                target['listedTimes'].append(listed_time)
+            target['listedAt'] = target['listedTimes'][0][:10] if len(target['listedTimes']) == 1 else ''
             for sku,q in comp.items(): target['components'][sku]=q
             if method not in target['methods']: target['methods'].append(method)
             if not key: target['candidates']=sorted(set(target['candidates'])|set(candidates))
