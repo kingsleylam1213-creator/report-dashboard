@@ -40,6 +40,10 @@ function defaults(t){return {platform:'',shop:'',site:'',category:'',size:'',col
 function state(){return states[tab]||(states[tab]=defaults(tab));}
 function tableState(context='main'){return context==='summary'?(state().summaryTable||={page:1,pageSize:12,sort:'',sortDir:-1}):state();}
 function product(sku){return productMap.get(sku)||{sku,name:'未建档产品',category:'未匹配',color:'',size:'',spu:'',skc:''};}
+function purchaseCost(sku) {
+  const prices = D.purchaseCosts?.bySku;
+  return prices && Object.hasOwn(prices, sku) ? prices[sku] : null;
+}
 function channelOK(r,s){return (!s.platform||r.platform===s.platform)&&(!s.shop||r.shop===s.shop)&&(!s.site||r.site===s.site);}
 function productOK(p,s){const q=s.search.trim().toLowerCase();return (!s.category||p.category===s.category)&&(!s.size||p.size===s.size)&&(!s.color||p.color===s.color)&&(!q||[p.sku,p.spu,p.skc,p.name,p.color,p.size].join(' ').toLowerCase().includes(q));}
 function orderRows(s){return D.orders.filter(r=>channelOK(r,s)&&productOK(product(r.sku),s)&&(!s.warehouse||r.warehouse===s.warehouse)&&(!s.status||r.status===s.status)&&(!(s.start||s.end)||r[s.dateField])&&(!s.start||r[s.dateField]>=s.start)&&(!s.end||r[s.dateField]<=s.end));}
@@ -139,7 +143,7 @@ function sales(){const s=state();const rows=orderRows(s),qty=sum(rows,'qty'),can
 function inventoryTabs(){return `<div class="inventory-tabs" role="group" aria-label="库存视图"><button data-inventory-view="current" class="${state().inventoryView!=='history'?'active':''}">库存库龄分析</button><button data-inventory-view="history" class="${state().inventoryView==='history'?'active':''}">历史变化与升级预警</button></div>`;}
 function inventory(){if(state().inventoryView==='history')return inventoryHistory();const s=state();let rows=inventoryBySKU(s);if(s.age!=='')rows=rows.filter(r=>sum(r.ages.slice(Number(s.age)),x=>x)>0);const qty=sum(rows,'qty'),old=sum(rows,'old');let html=inventoryTabs()+metrics([metric('库龄库存总量',fmt(qty),'件','五个库龄区间数量之和','inventory',true),metric('有库存产品',fmt(rows.filter(r=>r.qty>0).length),'SKU',`${fmt(unique(rows.flatMap(r=>r.warehouses)).length)} 个仓库`,'order'),metric('181天及以上库存',fmt(old),'件',`占总库存 ${pct(old,qty)}`,'info'),metric('365天以上库存',fmt(sum(rows,'over365')),'件',`占总库存 ${pct(sum(rows,'over365'),qty)}`,'inventory')]);
   html+=`<div class="grid-equal"><section class="panel">${panelHead('库龄分布','单位：件 · 生成于 '+escape(D.inventory[0]?.asOf))}${donut(D.meta.ageLabels.map((label,i)=>({label,value:sum(rows,r=>r.ages[i]),color:ageColors[i]})),qty,'库龄库存 / 件')}</section><section class="panel">${panelHead('分类库存排行','按产品档案分类汇总')}${rankChart(rows,'category','qty',6)}</section></div>`;
-  html+=table(rows,[C.sku,C.category,C.color,C.size,C.stock,...D.meta.ageLabels.map((label,i)=>({key:'age'+i,label,numeric:true,render:r=>fmt(r.ages[i]),value:r=>r.ages[i]})),{key:'warehouses',label:'仓库'}],{title:'库存库龄明细',note:'库存是库龄报表的实物数量，未扣减锁定量或预留量，不等同于可售库存。库龄筛选保留命中区间有数量的 SKU，并展示这些 SKU 的全部库存。'});return html;
+  html+=table(rows,summaryInventoryColumns(),{title:'库存库龄明细',note:'库龄筛选保留命中区间的 SKU，展示这些 SKU 的全部实物库存（含锁定量和预留量）。货值成本按表中库存件数乘采购单价计算，库存数量或单价缺失时留空。'});return html;
 }
 function listings(){const s=state();const all=coverage({...s,status:''}),rows=coverage(s),total=all.length,covered=all.filter(r=>['已在售','仅组合在售'].includes(r.status));let html=metrics([metric('库存商品在售覆盖率',pct(covered.length,total),'',`${fmt(covered.length)} / ${fmt(total)} 个所选范围 SKU`,'listings',true),metric('单品独立在售',fmt(all.filter(r=>r.status==='已在售').length),'SKU','有独立的单品在售记录','listings'),metric('仅组合在售',fmt(all.filter(r=>r.status==='仅组合在售').length),'SKU','通过组合商品覆盖，单独标记','inventory'),metric('待刊登产品',fmt(all.filter(r=>r.status==='待刊登').length),'SKU','所选渠道内未查到已匹配的刊登','info')]);
   html+=banner('刊登范围：'+escape(s.platform||'全部平台')+' / '+escape(s.shop||'全部店铺')+' / '+escape(s.site||'全部站点')+'。共享仓库存不按店铺分摊。未匹配商品不会直接计入在售覆盖。',false,`<button data-nav="audit">查看匹配校验 →</button>`);
@@ -231,7 +235,24 @@ function ordersByOrder(rows){
 function summaryOrderColumns(s){return [{key:'orderId',label:'平台订单号'},{key:'fulfillmentId',label:'履约单号'},C.sku,{key:'platform',label:'平台'},{key:'shop',label:'店铺'},{key:'site',label:'站点'},{key:s.dateField,label:{paidAt:'付款日期',createdAt:'创建日期',shippedAt:'发货日期'}[s.dateField]},C.qty,C.status,{key:'platformSKU',label:'原始平台 SKU'},{key:'sourceFile',label:'源文件'},{key:'sourceSheet',label:'源工作表'},{key:'sourceRow',label:'源行号',numeric:true}];}
 function summaryInventoryColumns(focus=''){
   const amounts=focus?[{key:'focusQty',label:focus==='old'?'181天及以上（件）':'365天以上（件）',numeric:true,value:r=>r[focus],render:r=>`<strong>${fmt(r[focus])}</strong>`},{...C.stock,label:'SKU全部库存（件）'}]:[C.stock];
-  return [C.sku,C.category,C.color,C.size,...amounts,...D.meta.ageLabels.map((label,i)=>({key:'age'+i,label,numeric:true,value:r=>r.ages[i],render:r=>fmt(r.ages[i])})),{key:'warehouses',label:'仓库'}];
+  const amount = row => {
+    const cost = purchaseCost(row.sku);
+    const qty = row[focus || 'qty'];
+    if (row.complete === false || !Number.isFinite(qty) || !Number.isFinite(cost?.unitCost)) return null;
+    return Number((qty * cost.unitCost).toFixed(2));
+  };
+  const currency = row => amount(row) === null ? '' : purchaseCost(row.sku).currency;
+  const stockValue = {
+    key:'stockValue', label:focus ? '本项货值成本' : '货值成本', numeric:true, value:amount,
+    render:row => {
+      const value = amount(row);
+      return value === null ? '—' : escape(currency(row) + ' ' + value.toLocaleString('zh-CN', {
+        minimumFractionDigits:2, maximumFractionDigits:2
+      }));
+    },
+    exportAfter:{key:'stockValueCurrency',label:'货值成本币种',value:currency}
+  };
+  return [C.sku,C.spu,C.category,C.color,C.size,...amounts,stockValue,...D.meta.ageLabels.map((label,i)=>({key:'age'+i,label,numeric:true,value:r=>r.ages[i],render:r=>fmt(r.ages[i])})),{key:'warehouses',label:'仓库'}];
 }
 function summaryCoverageColumns(){return [C.sku,C.category,C.color,C.size,C.stock,C.status,{key:'direct',label:'独立在售刊登数',numeric:true},{key:'combo',label:'组合在售刊登数',numeric:true},{key:'listingCount',label:'全部刊登数',numeric:true},{key:'warehouses',label:'仓库'}];}
 function auditRows(rows){return rows.map(r=>({...r,componentText:Object.entries(r.components).map(([k,q])=>k+' × '+q).join(' / '),methodsText:r.methods.join(' / '),sourceText:r.sourceRows.join(' / '),mappingStatus:Object.keys(r.components).length?'已匹配':'待核对'}));}
@@ -240,7 +261,7 @@ function summaryData(){
   const s=state(),i=Number(s.summary);if(s.summary==null||!Number.isInteger(i)||i<0||i>3)return null;
   const result=(title,rows,columns,caption,note='',extra={})=>({title,rows,columns,caption,note,...extra});
   const lineDetails=(rows,title)=>result(title,rows.map(r=>({...r,name:product(r.sku).name})),summaryOrderColumns(s),`合计 ${fmt(sum(rows,'qty'))} 件 · ${fmt(orderCount(rows))} 个平台订单`,'数量直接汇总对应单品 SKU 数量；组合拆分行不重复乘算。默认按所选日期倒序，缺失日期排在末尾；指定日期区间时不计入缺失日期记录。未提供记录的日期不补造订单。',{defaultSort:s.dateField});
-  const stockDetails=(rows,title,focus='')=>result(title,rows,summaryInventoryColumns(focus),`合计 ${fmt(sum(rows,focus||'qty'))} 件 · ${fmt(rows.length)} 个 SKU`,focus?'本项合计仅统计所选高库龄区间；“SKU全部库存”与较新库龄数量供核对，不重复计入本项合计。':'库存为所选仓库与产品范围的库龄快照，不按平台、店铺或订单日期分摊。',{defaultSort:focus||'qty'});
+  const stockDetails=(rows,title,focus='')=>result(title,rows,summaryInventoryColumns(focus),`合计 ${fmt(sum(rows,focus||'qty'))} 件 · ${fmt(rows.length)} 个 SKU`,focus?'本项件数和货值成本按所选高库龄区间计算。':'货值成本按所选范围的库存件数乘采购单价计算，库存数量或单价缺失时留空。',{defaultSort:focus||'qty'});
   const coverageDetails=(rows,title)=>result(title,rows,summaryCoverageColumns(),`${fmt(rows.length)} 个 SKU · 库存 ${fmt(sum(rows,'qty'))} 件`,'按当前平台、店铺、站点与产品范围核对；状态范围与所点卡片一致，组合覆盖单独标记。');
   if(tab==='overview'){
     const scope={...s,status:'已发货',stock:'positive'},inv=inventoryBySKU(scope);
@@ -336,7 +357,7 @@ function forecast() {
   const result = StockForecast.calculate(inventory, D.orders, settings);
   const {months, details, historyStart, eligibleRows, excludedRows} = result;
   const costs = D.purchaseCosts;
-  const priced = row => costs && Object.hasOwn(costs.bySku, row.sku) ? costs.bySku[row.sku] : null;
+  const priced = row => purchaseCost(row.sku);
   const priceRows = (period, rows = details) => rows.map(r => ({...(period < 0 ? r.total : r.monthly[period]), cost: priced(r)}));
   const initial = months[0].opening;
   const normal = sum(months, 'normal');
@@ -410,7 +431,8 @@ function navigate(next){if(!TABS[next])return;tab=next;if(location.hash.slice(1)
 function showToast(message){$('#toast').textContent=message;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3600);}
 function exportData(context='main'){const registered=tableViews.get(context),rows=registered?.rows||(context==='main'?visibleRows:[]),columns=[...(registered?.columns||(context==='main'?visibleColumns:[]))];if(!rows.length){showToast('当前筛选下没有可导出的记录');return;}if(columns.some(c=>c.key==='sku')&&!columns.some(c=>c.key==='name'))columns.splice(1,0,{key:'name',label:'产品名称',value:r=>r.name||product(r.sku).name});
   const csvValue=v=>{if(v==null)return '""';if(Array.isArray(v))v=v.join(' / ');if(typeof v==='string'&&/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+String(v).replace(/"/g,'""')+'"';};
-  const csv='\ufeff'+[columns.map(c=>csvValue(c.exportLabel||c.label)).join(','),...rows.map(r=>columns.map(c=>csvValue(c.value?c.value(r):r[c.key])).join(','))].join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;const name=context==='summary'?registered.title:`${TABS[tab].title}_${state().view||'明细'}`;a.download=`${name.replace(/[\\/:*?"<>|]/g,'_')}_${D.meta.exportDate}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);showToast(`已导出 ${fmt(rows.length)} 条${context==='summary'?'本项明细':'筛选结果'}，包含全部分页`);
+  const exportColumns = columns.flatMap(c => c.exportAfter ? [c, c.exportAfter] : [c]);
+  const csv='\ufeff'+[exportColumns.map(c=>csvValue(c.exportLabel||c.label)).join(','),...rows.map(r=>exportColumns.map(c=>csvValue(c.value?c.value(r):r[c.key])).join(','))].join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;const name=context==='summary'?registered.title:`${TABS[tab].title}_${state().view||'明细'}`;a.download=`${name.replace(/[\\/:*?"<>|]/g,'_')}_${D.meta.exportDate}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);showToast(`已导出 ${fmt(rows.length)} 条${context==='summary'?'本项明细':'筛选结果'}，包含全部分页`);
 }
 function showDetail(sku){const p=product(sku),stock=D.inventory.filter(r=>r.sku===sku),links=D.listings.filter(r=>r.components[sku]),orders=D.orders.filter(r=>r.sku===sku&&r.status==='已发货');$('#modal-title').textContent=sku;$('#modal-body').innerHTML=`<div class="detail-grid">${[['产品名称',p.name],['SPU',p.spu],['SKC',p.skc],['产品分类',p.category],['颜色',p.color],['尺码',p.size],['产品状态',p.productStatus],['采购状态',p.purchaseStatus]].map(([label,value])=>`<div><label>${label}</label><span>${escape(value||'未提供')}</span></div>`).join('')}</div><div class="banner">${icon('info')}详情展示该 SKU 的全部源数据，包含全部渠道和日期。已发货销量 ${fmt(sum(orders,'qty'))} 件。</div><section class="modal-section"><h3>库存库龄</h3>${stock.length?`<div class="table-scroll"><table><thead><tr><th>仓库</th>${D.meta.ageLabels.map(k=>`<th>${k}</th>`).join('')}<th>生成日期</th></tr></thead><tbody>${stock.map(r=>`<tr><td>${escape(r.warehouse)}</td>${r.ages.map(n=>`<td>${fmt(n)}</td>`).join('')}<td>${escape(r.asOf)}</td></tr>`).join('')}</tbody></table></div>`:empty('本次库龄快照未提供该 SKU','未提供库存不等于真实零库存')}</section><section class="modal-section"><h3>商品刊登记录 · ${fmt(links.length)} 条</h3>${links.length?`<div class="table-scroll"><table><thead><tr><th>平台 / 店铺</th><th>原始平台 SKU</th><th>类型 / 状态</th><th>匹配依据</th><th>源表行号</th></tr></thead><tbody>${links.map(r=>`<tr><td>${escape(r.platform)} / ${escape(r.shop)}</td><td title="${escape(r.platformSKU)}">${escape(r.platformSKU)}</td><td>${escape(r.kind)} ${badge(r.status)}</td><td>${escape(r.methods.join(' / '))}</td><td>${escape(r.sourceRows.join(' / '))}</td></tr>`).join('')}</tbody></table></div>`:empty('当前商品快照中未查到匹配刊登','可前往 SKU 匹配校验检查未匹配的商品记录')}</section>`;$('#detail-modal').showModal();}
 function setFont(value){font=['small','medium','large'].includes(value)?value:'medium';document.documentElement.className='font-'+font;document.body.className='font-'+font;$$('[data-font]').forEach(b=>{b.classList.toggle('selected',b.dataset.font===font);b.setAttribute('aria-pressed',b.dataset.font===font?'true':'false');});try{localStorage.setItem('apparel-font',font);}catch{}}
