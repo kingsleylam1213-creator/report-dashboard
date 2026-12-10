@@ -32,3 +32,11 @@
 .forecast-method p{margin-top:9px}
 @media(max-width:1000px){.forecast-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:550px){.forecast-bars{padding-inline:13px}.forecast-bar-row{grid-template-columns:5em minmax(0,1fr) minmax(5em,max-content);gap:6px;font-size:.72rem}.forecast-controls .filter-field:nth-child(n){min-width:100%}}
+
+.inventory-table-compact th,.inventory-table-compact td{padding:8px 6px}
+.inventory-table-compact th{white-space:normal}
+.inventory-table-compact th button{gap:3px;align-items:center;line-height:1.25;text-align:inherit}
+.inventory-table-compact td:not(.num){white-space:normal;overflow-wrap:anywhere}
+.inventory-table-compact .sku-link{overflow-wrap:anywhere}
+.inventory-table-compact .subtext{margin-top:2px;line-height:1.3}
+.inventory-table-compact td.num{white-space:nowrap}
