@@ -12,7 +12,7 @@ const unique=a=>[...new Set(a.filter(x=>x!==null&&x!==undefined&&x!==''))];
 const productMap=new Map(D.products.map(p=>[p.sku,p]));
 const paths={overview:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',sales:'<path d="M4 19V5m0 14h17M8 15l4-5 4 2 5-7"/><path d="M17 5h4v4"/>',inventory:'<path d="m3 7 9-4 9 4v11l-9 4-9-4V7Zm0 0 9 4 9-4M12 11v11M7 5l10 4"/>',listings:'<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/>',audit:'<path d="m12 3 8 4v6c0 5-8 9-8 9S4 18 4 13V7l8-4Z"/><path d="m8 12 3 3 5-6"/>',sources:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',reset:'<path d="M3 10a9 9 0 1 1 2 8M3 3v7h7"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>',arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',order:'<path d="M6 3h12v19l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6M9 16h3"/>',search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>'};
 const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]||paths.info}</svg>`;
-const TABS={overview:{title:'经营总览',en:'BUSINESS OVERVIEW',desc:'连接销量、库存与刊登，掌握服饰经营全貌。',accent:'#317264',soft:'#eaf3ed'},sales:{title:'订单销量',en:'SALES PERFORMANCE',desc:'从平台到单品，查看实际发货销量与订单表现。',accent:'#5379ae',soft:'#eaf0f8'},inventory:{title:'库存与库龄',en:'INVENTORY HEALTH',desc:'看清库存结构，识别高库龄商品与积压风险。',accent:'#b38a43',soft:'#f8f1e4'},listings:{title:'刊登与在售',en:'LISTING COVERAGE',desc:'按渠道检查库存商品的在售覆盖，发现待刊登产品。',accent:'#8a73ad',soft:'#f1edf8'},audit:{title:'SKU 匹配校验',en:'DATA RECONCILIATION',desc:'追溯每条匹配依据，保留未匹配记录与源文件行号。',accent:'#b67d65',soft:'#f8eee8'},sources:{title:'数据与口径',en:'DATA SOURCES',desc:'查看数据来源、统计口径与本地更新方式。',accent:'#667d67',soft:'#edf2e9'}};
+const TABS={overview:{title:'经营总览',en:'BUSINESS OVERVIEW',desc:'连接销量、库存与刊登，掌握服饰经营全貌。',accent:'#317264',soft:'#eaf3ed'},sales:{title:'订单销量',en:'SALES PERFORMANCE',desc:'从平台到单品，查看实际发货销量与订单表现。',accent:'#5379ae',soft:'#eaf0f8'},inventory:{title:'库存与库龄',en:'INVENTORY HEALTH',desc:'看清库存结构，识别高库龄商品与积压风险。',accent:'#b38a43',soft:'#f8f1e4'},listings:{title:'刊登与在售',en:'LISTING COVERAGE',desc:'按渠道检查库存商品的在售覆盖，发现待刊登产品。',accent:'#8a73ad',soft:'#f1edf8'},forecast:{title:'销售与清货测算',en:'STOCK FORECAST',desc:'按月估算现有库存的正常销量、进入清货的比例及采购成本。',accent:'#327e88',soft:'#e8f3f4'},audit:{title:'SKU 匹配校验',en:'DATA RECONCILIATION',desc:'追溯每条匹配依据，保留未匹配记录与源文件行号。',accent:'#b67d65',soft:'#f8eee8'},sources:{title:'数据与口径',en:'DATA SOURCES',desc:'查看数据来源、统计口径与本地更新方式。',accent:'#667d67',soft:'#edf2e9'}};
 let tab=TABS[location.hash.slice(1)]?location.hash.slice(1):'overview';
 const states={}; const tableViews=new Map(); let visibleRows=[], visibleColumns=[], activeTable='', toastTimer, metricIndex=0;
 const chartViews=new Map();let chartIndex=0,chartSelection='',chartAnchor=null,chartAnchorRect=null;
@@ -88,7 +88,7 @@ function renderFilters(){const s=state();const channels=[...D.listings,...D.orde
   if(!['audit','sources'].includes(tab)){
     f+=selectField('category','产品分类',unique(dimensions.map(r=>r.category)).sort(),'全部分类');
     if(tab!=='overview'){f+=selectField('size','尺码',unique(dimensions.map(r=>r.size)).sort(),'全部尺码');f+=selectField('color','颜色',unique(dimensions.map(r=>r.color)).sort(),'全部颜色');}
-    if(['inventory','listings','sales'].includes(tab))f+=selectField('warehouse','仓库',unique([...D.inventory,...historic].map(r=>r.warehouse)).sort(),'全部仓库');
+    if(['inventory','listings','sales','forecast'].includes(tab))f+=selectField('warehouse','仓库',unique([...D.inventory,...historic].map(r=>r.warehouse)).sort(),'全部仓库');
   }
   if(['sales','overview'].includes(tab)){
     f+=`<div class="filter-field"><label for="f-dateField">日期口径</label><select id="f-dateField" data-filter="dateField">${[['paidAt','付款日期'],['createdAt','创建日期'],['shippedAt','发货日期']].map(([v,l])=>`<option value="${v}" ${s.dateField===v?'selected':''}>${l}</option>`).join('')}</select></div>`;
@@ -287,11 +287,125 @@ function renderSummary(){
   const view=data.options?`<div class="segmented">${data.options.map(([key,label])=>`<button data-summary-view="${key}" class="${data.mode===key?'active':''}">${label}</button>`).join('')}</div>`:'';
   return `<div id="summary-detail" class="summary-detail" role="region" aria-label="${escape(data.title)}">${table(data.rows,data.columns,{title:data.title,caption:data.caption,note:data.note,defaultSort:data.defaultSort||'qty',context:'summary',view,controls:'<button class="button secondary mini" data-action="close-summary" aria-label="收起汇总明细">收起 ×</button>'})}</div>`;
 }
-function updateContent(){const s=state();tableViews.clear();metricIndex=0;closeChartLabel();chartViews.clear();chartIndex=0;if(s.start&&s.end&&s.start>s.end){visibleRows=[];$('#content').innerHTML=banner('开始日期不能晚于结束日期，请调整日期范围。',true);return;}const html={overview,sales,inventory,listings,audit,sources}[tab]();$('#content').innerHTML=html;
+function forecastOptions(key, label, values, selected) {
+  return `<div class="filter-field"><label for="f-${key}">${label}</label><select id="f-${key}" data-filter="${key}">${values.map(([value, title]) => `<option value="${value}" ${String(value) === String(selected) ? 'selected' : ''}>${title}</option>`).join('')}</select></div>`;
+}
+
+function forecastMoney(rows, quantity) {
+  const amounts = new Map();
+  for (const row of rows) {
+    if (!row.cost || !row[quantity]) continue;
+    const {currency, unitCost} = row.cost;
+    amounts.set(currency, (amounts.get(currency) || 0) + row[quantity] * unitCost);
+  }
+  return [...amounts].map(([currency, amount]) => currency + ' ' +
+    amount.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})).join(' / ') || '—';
+}
+
+function forecastChart(months) {
+  const max = Math.max(1, ...months.map(m => m.normal + m.clearance));
+  const colors = ['#327e88', '#c28250'];
+  const points = months.map(m => ({
+    title: m.from + ' 至 ' + m.to,
+    items: [
+      {label: '预计正常售出', value: m.normal, unit: '件', color: colors[0]},
+      {label: '预计进入清货', value: m.clearance, unit: '件', color: colors[1], share: pct(m.clearance, m.opening)},
+      {label: '月末仍待正常销售', value: m.closing, unit: '件'}
+    ],
+    note: '清货比例以该月期初待正常销售库存为分母。'
+  }));
+  const bars = months.map((m, i) => `<button type="button" class="forecast-bar-row" data-chart-point="${i}" aria-label="${m.month}，查看测算标签">
+    <span>${m.month}</span>
+    <span class="forecast-track"><i style="width:${m.normal / max * 100}%;background:${colors[0]}"></i><i style="width:${m.clearance / max * 100}%;background:${colors[1]}"></i></span>
+    <strong>${fmt(m.normal)} / ${fmt(m.clearance)}</strong>
+  </button>`);
+  return interactiveChart(`<div class="forecast-bars">${bars.join('')}<div class="legend"><span><i style="background:${colors[0]}"></i>正常售出</span><span><i style="background:${colors[1]}"></i>进入清货</span></div></div>`, points);
+}
+
+function forecast() {
+  visibleRows = [];
+  visibleColumns = [];
+  const s = state();
+  const asOf = unique(D.inventory.map(r => r.asOf?.slice(0, 10))).filter(d => StockForecast.dayNumber(d) !== null).sort().at(-1);
+  if (!asOf) return banner('库龄快照缺少有效的生成日期，无法测算。', true);
+  const settings = {
+    asOf, lookback: Number(s.forecastLookback || 90), horizon: Number(s.forecastHorizon || 6),
+    threshold: Number(s.forecastThreshold || 366), demandFactor: Number(s.forecastFactor || 100) / 100
+  };
+  const inventory = inventoryRows(s);
+  const result = StockForecast.calculate(inventory, D.orders, settings);
+  const {months, details, historyStart, eligibleRows, excludedRows} = result;
+  const costs = D.purchaseCosts;
+  const priced = row => costs && Object.hasOwn(costs.bySku, row.sku) ? costs.bySku[row.sku] : null;
+  const priceRows = (period, rows = details) => rows.map(r => ({...(period < 0 ? r.total : r.monthly[period]), cost: priced(r)}));
+  const initial = months[0].opening;
+  const normal = sum(months, 'normal');
+  const clearance = sum(months, 'clearance');
+  const closing = months.at(-1).closing;
+  const costRows = priceRows(-1);
+  const unpricedClearance = sum(costRows.filter(r => !r.cost), 'clearance');
+  let html = `<section class="panel history-controls forecast-controls">
+    ${forecastOptions('forecastLookback', '销量参考窗口', [30,60,90,180].map(v => [v, '近 ' + v + ' 天']), settings.lookback)}
+    ${forecastOptions('forecastHorizon', '预测月数（含首月）', [3,6,12].map(v => [v, v + ' 个月']), settings.horizon)}
+    ${forecastOptions('forecastThreshold', '进入清货的库龄', [[181,'181 天及以上'],[271,'271 天及以上'],[366,'365 天以上']], settings.threshold)}
+    ${forecastOptions('forecastFactor', '销售速度', [[50,'历史日均 × 50%'],[75,'历史日均 × 75%'],[100,'历史日均 × 100%'],[125,'历史日均 × 125%'],[150,'历史日均 × 150%']], settings.demandFactor * 100)}
+  </section>`;
+  html += banner(`快照 ${asOf} · 已发货参考期 ${historyStart} 至 ${asOf} · 测算期 ${months[0].from} 至 ${months.at(-1).to}`);
+  if (excludedRows) html += banner(`有 ${fmt(excludedRows)} 条库存记录的日期不属于本期，或库龄数量缺失、异常，暂未纳入测算。`, true);
+  if (!eligibleRows) return html + banner('参考期内没有可用的已发货记录，请扩大销量参考窗口或检查履约单发货日期。', true);
+  if (!initial) return html + empty('当前筛选下没有可测算的正库存');
+  const cards = [
+    ['测算起始库存', initial, '件', fmt(details.length) + ' 个仓库 × SKU 记录'],
+    ['预计正常售出', normal, '件', '占起始库存 ' + pct(normal, initial)],
+    ['预计进入清货', clearance, '件', '占起始库存 ' + pct(clearance, initial)],
+    ['期末仍待正常销售', closing, '件', '占起始库存 ' + pct(closing, initial)]
+  ];
+  html += `<div class="forecast-cards">${cards.map(([title, qty, unit, note]) => `<div class="history-kpi"><span>${title}</span><strong>${fmt(qty)}<small>${unit}</small></strong><div>${note}</div></div>`).join('')}</div>`;
+  html += `<section class="panel forecast-section">${panelHead('每月正常销售与进入清货', '单位：件。首月从库龄快照次日起计算。')}${forecastChart(months)}</section>`;
+  if (costs) {
+    html += banner(`采购成本取 ${escape(costs.source)}${costs.sheet ? ' / ' + escape(costs.sheet) : ''}。测算期进入清货的采购成本 ${escape(forecastMoney(costRows, 'clearance'))}，其中 ${fmt(unpricedClearance)} 件缺少可用单价。金额按币种分别列示。 ${escape(costs.note || '')}`);
+  }
+  html += `<section class="panel forecast-section">${panelHead('月度测算汇总', '已达门槛的库存列在首月，后续滚入单列。')}`
+    + `<div class="table-scroll"><table><thead><tr><th>月份</th><th class="num">期初待正常销售</th><th class="num">预计正常售出</th><th class="num">快照已达门槛</th><th class="num">预计新滚入</th><th class="num">进入清货合计</th><th class="num">占月初库存</th><th class="num">月末待正常销售</th>${costs ? '<th class="num">正常售出采购成本</th><th class="num">进入清货采购成本</th><th class="num">清货中缺成本件数</th>' : ''}</tr></thead><tbody>`;
+  html += months.map((m, i) => {
+    const monthlyCosts = costs ? priceRows(i) : null;
+    return `<tr><td title="${m.from} 至 ${m.to}">${m.month}</td>${[m.opening,m.normal,m.existing,m.clearance-m.existing,m.clearance].map(n => `<td class="num">${fmt(n)}</td>`).join('')}<td class="num">${pct(m.clearance,m.opening)}</td><td class="num">${fmt(m.closing)}</td>${monthlyCosts ? `<td class="num">${escape(forecastMoney(monthlyCosts,'normal'))}</td><td class="num">${escape(forecastMoney(monthlyCosts,'clearance'))}</td><td class="num">${fmt(sum(monthlyCosts.filter(r=>!r.cost), 'clearance'))}</td>` : ''}</tr>`;
+  }).join('') + '</tbody></table></div></section>';
+  const selected = months.findIndex(m => m.month === s.forecastDetailMonth);
+  const detailFilter = s.forecastDetailFilter || 'all';
+  const detailRows = details.map(r => {
+    const p = selected < 0 ? r.total : r.monthly[selected];
+    const cost = priced(r);
+    return {...p, sku:r.sku, warehouse:r.warehouse, historyQty:r.historyQty, dailyRate:Number(r.dailyRate.toFixed(3)),
+      newlyEligible:p.clearance - p.existing, clearanceShare:p.opening ? p.clearance / p.opening : null,
+      period:selected < 0 ? months[0].month + ' 至 ' + months.at(-1).month : months[selected].month,
+      currency:cost?.currency ?? '', unitCost:cost?.unitCost ?? null,
+      normalCost:cost ? Number((cost.unitCost * p.normal).toFixed(2)) : null,
+      clearanceCost:cost ? Number((cost.unitCost * p.clearance).toFixed(2)) : null};
+  }).filter(r => detailFilter === 'all' || (detailFilter === 'clearance' ? r.clearance > 0 : r.historyQty === 0));
+  const quantityColumn = (key, label) => ({key, label, numeric:true});
+  const moneyColumn = (key, label) => ({key,label,numeric:true,render:r=>r[key] == null ? '—' : r[key].toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2})});
+  const columns = [C.sku,{key:'warehouse',label:'仓库'},{key:'period',label:'测算月份'},
+    quantityColumn('historyQty','参考期发货量'),{...quantityColumn('dailyRate','测算日均销量'),render:r=>r.dailyRate.toLocaleString('zh-CN')},
+    quantityColumn('opening','期初库存'),quantityColumn('normal','预计正常售出'),quantityColumn('existing','快照已达门槛'),
+    quantityColumn('newlyEligible','预计新滚入'),quantityColumn('clearance','预计进入清货'),
+    {...quantityColumn('clearanceShare','清货比例'),render:r=>r.clearanceShare == null ? '—' : pct(r.clearance,r.opening),
+      value:r=>r.clearanceShare,exportLabel:'清货比例（小数）'},quantityColumn('closing','期末待正常销售')];
+  if (costs) columns.push({key:'currency',label:'币种'},moneyColumn('unitCost','采购单价'),moneyColumn('normalCost','正常售出采购成本'),moneyColumn('clearanceCost','进入清货采购成本'));
+  html += `<section class="panel history-controls forecast-controls">
+    ${forecastOptions('forecastDetailMonth','明细月份',[['','测算期合计'],...months.map(m=>[m.month,m.month])],months[selected]?.month || '')}
+    ${forecastOptions('forecastDetailFilter','明细范围',[['all','全部库存'],['clearance','预计进入清货'],['noSales','参考期无发货']],detailFilter)}
+  </section>`;
+  html += table(detailRows, columns, {title:'SKU 销售与清货明细', defaultSort:'clearance', note:'导出包含当前选择的月份与明细范围内的全部记录。'});
+  html += `<details class="panel forecast-method"><summary>查看测算口径</summary><p>按仓库和单品 SKU 汇总参考期已发货数量，除以参考天数并应用销售速度系数。参考期无发货的 SKU 按当前销量为 0 测算。每天按累计日均销量取整，同 SKU 优先销售库龄较高的库存。测算仅消化快照库存，假设未来没有补货。</p><p>源表只有库龄区间，分别以 45、135、225、318、366 天代表五个库龄段。每天先把达到门槛的剩余库存移入待清货，再分配正常销量。实际滚入时间会随批次库龄变动。清货表示达到处理门槛，并不代表已清货成交。</p><p>期初库存 = 正常售出 + 进入清货 + 期末待正常销售。月度清货比例以当月期初库存为分母，测算期清货比例以快照起始库存为分母。成本按采购单价乘预计件数，未计包装费、售价或清货回款。</p></details>`;
+  return html;
+}
+
+function updateContent(){const s=state();tableViews.clear();metricIndex=0;closeChartLabel();chartViews.clear();chartIndex=0;if(s.start&&s.end&&s.start>s.end){visibleRows=[];$('#content').innerHTML=banner('开始日期不能晚于结束日期，请调整日期范围。',true);return;}const html={overview,sales,inventory,listings,forecast,audit,sources}[tab]();$('#content').innerHTML=html;
   if($('.metric-grid'))$('.metric-grid').insertAdjacentHTML('afterend',renderSummary());
   const scoped=['overview','sales','listings','audit'].includes(tab);$('#active-scope').innerHTML=`<span>${scoped?`当前范围：<strong>${escape(s.platform||'全部平台')} / ${escape(s.shop||'全部店铺')} / ${escape(s.site||'全部站点')}</strong>`:`当前范围：<strong>${escape(s.warehouse||'全部仓库')} · ${escape(s.category||'全部分类')}</strong>`}</span><span class="${scoped&&tab!=='sales'?'scope-warning':''}">${tab==='sales'?'销量来自履约单品明细':tab==='audit'?'未匹配记录保留，支持导出':tab==='sources'?'源文件不包含在网页下载包中':tab==='inventory'&&s.inventoryView==='history'?'本期 '+escape(historyPeriod(historyContext().current))+' · 基准 '+escape(historyPeriod(historyContext().base)):'库存快照 '+escape(D.inventory[0]?.asOf||'未提供')+' · API同步 '+escape(D.inventory[0]?.syncedAt||'未提供')}</span>`;
 }
-function render(){const t=TABS[tab];document.documentElement.style.setProperty('--accent',t.accent);document.documentElement.style.setProperty('--accent-soft',t.soft);$('#breadcrumb').textContent=t.title;$('#page-title').textContent=t.title;$('#eyebrow').textContent=t.en;$('#page-description').textContent=t.desc;$('#reset-filters').innerHTML=icon('reset')+'重置筛选';$('#export').innerHTML=icon('download')+(tab==='sources'?'导出来源清单':'导出数据');$('#navigation').innerHTML=Object.entries(TABS).map(([k,v],i)=>(i===4?'<div class="nav-divider"></div>':'')+`<button class="nav-item ${k===tab?'active':''}" data-nav="${k}" title="${v.title}" ${k===tab?'aria-current="page"':''}>${icon(k)}<span class="nav-text">${v.title}</span>${k==='audit'?`<span class="nav-count">${fmt(D.listings.filter(r=>!Object.keys(r.components).length).length)}</span>`:''}</button>`).join('');renderFilters();updateContent();}
+function render(){const t=TABS[tab];document.documentElement.style.setProperty('--accent',t.accent);document.documentElement.style.setProperty('--accent-soft',t.soft);$('#breadcrumb').textContent=t.title;$('#page-title').textContent=t.title;$('#eyebrow').textContent=t.en;$('#page-description').textContent=t.desc;$('#reset-filters').innerHTML=icon('reset')+'重置筛选';$('#export').innerHTML=icon('download')+(tab==='sources'?'导出来源清单':'导出数据');$('#navigation').innerHTML=Object.entries(TABS).map(([k,v])=>(k==='audit'?'<div class="nav-divider"></div>':'')+`<button class="nav-item ${k===tab?'active':''}" data-nav="${k}" title="${v.title}" ${k===tab?'aria-current="page"':''}>${icon(k==='forecast'?'sales':k)}<span class="nav-text">${v.title}</span>${k==='audit'?`<span class="nav-count">${fmt(D.listings.filter(r=>!Object.keys(r.components).length).length)}</span>`:''}</button>`).join('');renderFilters();updateContent();}
 function navigate(next){if(!TABS[next])return;tab=next;if(location.hash.slice(1)!==tab)history.replaceState(null,'','#'+tab);render();}
 function showToast(message){$('#toast').textContent=message;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3600);}
 function exportData(context='main'){const registered=tableViews.get(context),rows=registered?.rows||(context==='main'?visibleRows:[]),columns=[...(registered?.columns||(context==='main'?visibleColumns:[]))];if(!rows.length){showToast('当前筛选下没有可导出的记录');return;}if(columns.some(c=>c.key==='sku')&&!columns.some(c=>c.key==='name'))columns.splice(1,0,{key:'name',label:'产品名称',value:r=>r.name||product(r.sku).name});
@@ -316,6 +430,16 @@ document.addEventListener('click',e=>{
 });
 $('#filters').addEventListener('change',e=>{const key=e.target.dataset.filter;if(!key||key==='search')return;const s=state();s[key]=e.target.value;s.page=1;if(s.summaryTable)s.summaryTable.page=1;if(key==='platform'){s.shop='';s.site='';}if(key==='shop')s.site='';if(key==='platform'||key==='shop')renderFilters();updateContent();});
 let searchTimer;$('#filters').addEventListener('input',e=>{if(e.target.dataset.filter!=='search')return;clearTimeout(searchTimer);const value=e.target.value;const current=tab;searchTimer=setTimeout(()=>{if(tab!==current)return;state().search=value;state().page=1;if(state().summaryTable)state().summaryTable.page=1;updateContent();},180);});
+$('#content').addEventListener('change', e => {
+  const key = e.target.dataset.filter;
+  if (tab !== 'forecast' || !key?.startsWith('forecast')) return;
+  const s = state();
+  s[key] = e.target.value;
+  s.page = 1;
+  if (key === 'forecastHorizon') s.forecastDetailMonth = '';
+  updateContent();
+  document.getElementById('f-' + key)?.focus({preventScroll:true});
+});
 document.addEventListener('change',e=>{if(e.target.dataset.historyField){const s=state(),key=e.target.dataset.historyField;s[key]=e.target.value;if(key==='historyCurrent')delete s.historyBase;s.page=1;s.sort='';updateContent();return;}if(e.target.dataset.action==='page-size'){const s=tableState(e.target.closest('[data-table]')?.dataset.table);s.pageSize=Number(e.target.value);s.page=1;updateContent();}});
 $('#reset-filters').onclick=()=>{clearTimeout(searchTimer);const inventoryView=state().inventoryView;states[tab]=defaults(tab);if(tab==='inventory')states[tab].inventoryView=inventoryView;renderFilters();updateContent();showToast('已重置当前板块筛选');};$('#export').onclick=()=>exportData();$('#close-modal').onclick=()=>$('#detail-modal').close();$('#detail-modal').addEventListener('click',e=>{if(e.target===$('#detail-modal'))$('#detail-modal').close();});window.addEventListener('hashchange',()=>navigate(location.hash.slice(1)));
 $('#snapshot-date').textContent=D.meta.exportDate.replaceAll('-',' . ');$('#footer-info').textContent='文件快照 '+D.meta.exportDate+' · 订单 / 库存 / 刊登 / 产品 / 销售代码';setFont(font);render();

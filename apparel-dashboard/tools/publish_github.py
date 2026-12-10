@@ -30,8 +30,10 @@ def api(route,method='GET',body=None):
 
 def source_state():
     result={}
-    for folder in FOLDERS:
+    for folder in [*FOLDERS, '采购成本']:
         files=[p for p in (ROOT/folder).glob('*.xlsx') if not p.name.startswith('~$')]
+        if folder == '采购成本' and not files:
+            continue
         if not files: raise PublishError(f'未找到源文件：{folder}/*.xlsx')
         p=max(files,key=lambda p:p.stat().st_mtime)
         result[folder]=tuple(sorted((f.name,f.stat().st_size,f.stat().st_mtime_ns) for f in files)) if folder in ('库龄管理','新版履约单管理') else (p.name,p.stat().st_size,p.stat().st_mtime_ns)
@@ -90,7 +92,9 @@ def build_bundle():
     forbidden={'buyerName','email','phone','address','买家姓名','收货人姓名','联系电话','邮箱','地址1','地址2'}
     for key in ['orders','inventory','listings']:
         if any(forbidden & set(r) for r in d[key]): raise PublishError('网页数据含不允许上传的买家联系方式字段。')
-    assets={name:(APP/'dist'/name).read_bytes() for name in ['app.js','styles.css','history.js']}
+    # The user approved publishing matched procurement prices and forecast costs.
+    # The workbook and prices for SKUs outside the inventory import stay local.
+    assets={name:(APP/'dist'/name).read_bytes() for name in ['app.js','styles.css','history.js','forecast.js']}
     packed=base64.b64encode(gzip.compress(json.dumps(d,ensure_ascii=False,separators=(',',':')).encode('utf-8'),compresslevel=9,mtime=0)).decode('ascii')
     assets['data.js']=("window.DASHBOARD_DATA_READY=(async()=>{const bytes=Uint8Array.from(atob('"+packed+"'),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));window.DASHBOARD_DATA=JSON.parse(await new Response(stream).text());})();\n").encode('utf-8')
     index=(APP/'dist/index.html').read_text(encoding='utf-8')
@@ -104,7 +108,7 @@ def build_bundle():
     for name,value in assets.items(): (preview/name).write_bytes(value)
     bundle={f'{PREFIX}/{k}':v for k,v in assets.items()}
     # Explicit allowlist: raw Excel, local caches and login credentials cannot be uploaded.
-    for name in ['publish_github.py','build_dashboard_data.py','prepare_data.py','inventory_history.py','publish-github.ps1']:
+    for name in ['publish_github.py','build_dashboard_data.py','prepare_data.py','inventory_history.py','purchase_costs.py','publish-github.ps1']:
         bundle[f'{PREFIX}/tools/{name}']=(APP/'tools'/name).read_bytes()
     for path in (APP/'history/inventory-age').glob('*.json'):
         bundle[f'{PREFIX}/history/inventory-age/{path.name}']=path.read_bytes()

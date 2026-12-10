@@ -165,6 +165,10 @@ if __name__=='__main__':
     d=build(raw,names)
     from inventory_history import archive_inventory
     d['inventoryHistory']=archive_inventory(APP,d)
+    from purchase_costs import read_purchase_costs
+    purchase_costs = read_purchase_costs(APP.parent, d['inventory'])
+    if purchase_costs is not None:
+        d['purchaseCosts'] = purchase_costs
     (APP/'dist').mkdir(exist_ok=True)
     (APP/'dist/data.js').write_text('window.DASHBOARD_DATA='+json.dumps(d,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf-8')
     (APP/'data').mkdir(exist_ok=True)
